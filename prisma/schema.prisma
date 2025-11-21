@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/*
+  USER MODEL
+  Basic user with email, password and balance stored in Postgres.
+*/
+model User {
+  id        String    @id @default(cuid())
+  address   String?   @unique
+  email     String?   @unique
+  password  String?
+  balance   Float     @default(100)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  crashBets CrashBet[]
+}
+
+/*
+  CRASH ROUND MODEL
+  Stores each round's provably fair configuration, crash point, and stats.
+*/
+model CrashRound {
+  id           String     @id @default(cuid())
+  roundId      String     @unique
+  serverSeed   String
+  clientSeed   String
+  nonce        Int
+  crashPoint   Float
+  startedAt    DateTime
+  endedAt      DateTime?
+  status       String
+
+  totalWagered Float      @default(0)
+  totalPaidOut Float      @default(0)
+
+  bets CrashBet[]
+}
+
+/*
+  CRASH BET MODEL
+  Supports multiple bets per round, auto-cashout, manual cashout,
+  and persists results for admin analytics.
+*/
+model CrashBet {
+  id                String      @id @default(cuid())
+  userId            String
+  user              User        @relation(fields: [userId], references: [id])
+
+  roundId           String
+  round             CrashRound? @relation(fields: [roundId], references: [roundId])
+
+  amount            Float
+  autoCashoutAt     Float?
+  cashedOut         Boolean     @default(false)
+  cashoutMultiplier Float?
+  win               Float?
+  status            String      @default("OPEN")
+
+  createdAt         DateTime    @default(now())
+}
